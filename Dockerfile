@@ -15,7 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     ca-certificates \
     ccache \
+    cppcheck \
     curl \
+    doxygen \
     gdb-multiarch \
     git \
     gnupg \
@@ -61,6 +63,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && g++ --version \
     && git --version \
     && ccache --version \
+    && cppcheck --version \
+    && doxygen --version \
     && gdb-multiarch --version \
     && ninja --version \
     && python3 --version \
