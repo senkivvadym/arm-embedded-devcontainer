@@ -1,27 +1,28 @@
 # Pin base image by digest (@sha256:...) when cutting immutable release tags.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ARG CMAKE_VERSION=4.4.4
 ARG ARM_GCC_VERSION=15.3.rel2
-ARG LLVM_VERSION=20
+ARG LLVM_VERSION=22
+ARG DOXYGEN_VERSION=1.18.0
+ARG CPPCHECK_VERSION=2.23.0
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 ENV ARM_TOOLCHAIN_DIR=/opt/arm-toolchain
-ENV PATH="/opt/cmake-venv/bin:${ARM_TOOLCHAIN_DIR}/bin:${PATH}"
+ENV PATH="/opt/cmake-venv/bin:${ARM_TOOLCHAIN_DIR}/bin:/opt/doxygen/bin:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     ca-certificates \
     ccache \
-    cppcheck \
     curl \
-    doxygen \
     gdb-multiarch \
     git \
     gnupg \
     less \
+    libpcre2-dev \
     ninja-build \
     openocd \
     openssh-client \
@@ -36,7 +37,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && mkdir -p /usr/share/keyrings \
     && curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key \
         | gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-${LLVM_VERSION} main" \
+    && echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-${LLVM_VERSION} main" \
         > /etc/apt/sources.list.d/llvm.list \
     && apt-get update && apt-get install -y --no-install-recommends \
     "clang-format-${LLVM_VERSION}" \
@@ -53,6 +54,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         -o /tmp/arm-gnu-toolchain.tar.xz \
     && tar -xJf /tmp/arm-gnu-toolchain.tar.xz --strip-components=1 -C "${ARM_TOOLCHAIN_DIR}" \
     && rm /tmp/arm-gnu-toolchain.tar.xz \
+    && doxygen_tag="Release_$(echo "${DOXYGEN_VERSION}" | tr '.' '_')" \
+    && mkdir -p /opt/doxygen \
+    && curl -fL --retry 3 \
+        "https://github.com/doxygen/doxygen/releases/download/${doxygen_tag}/doxygen-${DOXYGEN_VERSION}.linux.bin.tar.gz" \
+        -o /tmp/doxygen.tar.gz \
+    && tar -xzf /tmp/doxygen.tar.gz --strip-components=1 -C /opt/doxygen \
+    && rm /tmp/doxygen.tar.gz \
+    && curl -fL --retry 3 \
+        "https://github.com/cppcheck-opensource/cppcheck/archive/refs/tags/${CPPCHECK_VERSION}.tar.gz" \
+        -o /tmp/cppcheck.tar.gz \
+    && mkdir -p /tmp/cppcheck-src \
+    && tar -xzf /tmp/cppcheck.tar.gz --strip-components=1 -C /tmp/cppcheck-src \
+    && cmake -S /tmp/cppcheck-src -B /tmp/cppcheck-build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr/local \
+        -DFILESDIR=/usr/local/share/cppcheck \
+        -DHAVE_RULES=ON \
+        -DUSE_MATCHCOMPILER=ON \
+        -DBUILD_TESTING=OFF \
+    && cmake --build /tmp/cppcheck-build \
+    && cmake --install /tmp/cppcheck-build \
+    && rm -rf /tmp/cppcheck.tar.gz /tmp/cppcheck-src /tmp/cppcheck-build \
     && openocd --version 2>&1 | grep -Fq "0.12.0" \
     && dpkg --compare-versions "$(ninja --version)" ge "1.1" \
     && cmake --version | grep -Fq "${CMAKE_VERSION}" \
@@ -63,8 +86,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && g++ --version \
     && git --version \
     && ccache --version \
-    && cppcheck --version \
-    && doxygen --version \
+    && cppcheck --version | grep -Fq "Cppcheck ${CPPCHECK_VERSION}" \
+    && doxygen --version | grep -Fq "${DOXYGEN_VERSION}" \
     && gdb-multiarch --version \
     && ninja --version \
     && python3 --version \
@@ -72,7 +95,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Rename Ubuntu 24.04's built-in UID/GID 1000 user ("ubuntu") to a neutral "dev" user.
+# Rename Ubuntu 26.04's built-in UID/GID 1000 user ("ubuntu") to a neutral "dev" user.
 # sudo is intentionally not installed; image keeps default USER root for GitHub Actions CI
 # compatibility, while DevContainers ("remoteUser": "dev") and local runs ("--user dev") drop privileges.
 RUN usermod -l dev -d /home/dev -m ubuntu \

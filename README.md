@@ -4,11 +4,11 @@ Shared container image for bare-metal ARM firmware development (STM32, etc.) and
 
 ## Included Toolchain
 
-- **Base OS:** Ubuntu 24.04 (`ubuntu:24.04`)
+- **Base OS:** Ubuntu 26.04 (`ubuntu:26.04`)
 - **ARM Compiler:** ARM GNU Toolchain `15.3.rel2` (`arm-none-eabi-gcc` `15.3.1`) in `/opt/arm-toolchain`
 - **Host Compiler & Build System:** `build-essential` (`gcc`/`g++`), CMake `4.4.4`, Ninja, `ccache`, Python 3
-- **LLVM / Clang Tooling (`20`):** `clangd`, `clang-tidy`, `clang-format`
-- **Static Analysis & Documentation:** `cppcheck`, `doxygen`
+- **LLVM / Clang Tooling (`22`):** `clangd`, `clang-tidy`, `clang-format`
+- **Static Analysis & Documentation:** `cppcheck` `2.23.0` (built with PCRE2 rules & matchcompiler), `doxygen` `1.18.0` in `/opt/doxygen`
 - **Debugging & Flashing:** OpenOCD `0.12.0`, `gdb-multiarch`, `stlink-tools`, `usbutils`
 - **Utilities:** `git`, `openssh-client`, `curl`, `zip`, `unzip`, `xz-utils`, `less`, `procps`
 
@@ -24,8 +24,8 @@ Images are published to GitHub Container Registry (`ghcr.io/senkivvadym/arm-embe
 
 | Tag | Description |
 | --- | --- |
-| `:v2.1.0` | Exact release tag (recommended for reproducible builds) |
-| `:v2.1` | Latest patch release in the `v2.1.x` series |
+| `:v2.2.0` | Exact release tag (recommended for reproducible builds) |
+| `:v2.2` | Latest patch release in the `v2.2.x` series |
 | `:latest` | Latest build from `main` (avoid in pinned project configs) |
 
 ## Quick Start (Dev Container)
@@ -35,7 +35,7 @@ In consumer repositories, point `.devcontainer/devcontainer.json` to a pinned re
 ```jsonc
 {
   "name": "arm-firmware-dev",
-  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.1.0",
+  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2.0",
   "remoteUser": "dev"
 }
 ```
@@ -47,7 +47,7 @@ This configuration follows Dev Container best practices: pinned image version, n
 ```jsonc
 {
   "name": "arm-firmware-dev",
-  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.1.0",
+  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2.0",
   "remoteUser": "dev",
   "mounts": [
     "source=${localWorkspaceFolderBasename}-ccache,target=/home/dev/.cache/ccache,type=volume"
@@ -116,7 +116,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.1.0
+      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2.0
     steps:
       - uses: actions/checkout@v4
       - run: cmake --preset arm-gcc-release && cmake --build --preset arm-gcc-release
@@ -129,5 +129,5 @@ docker run --rm -it \
   --user dev \
   -v "$PWD:/workspace" \
   -w /workspace \
-  ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.1.0
+  ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2.0
 ```
